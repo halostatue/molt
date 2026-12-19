@@ -317,7 +317,8 @@ pub fn append_extends_existing_aot_family_test() {
 // An index segment SELECTS an existing array of tables entry to extend, never
 // constructs one. Non-resolving indexed targets surface NotFound.
 
-const aot_doc_4 = "[[a.b]]\nx = 0\n\n[[a.b]]\nx = 1\n\n[[a.b]]\nx = 2\n\n[[a.b]]\nx = 3\n"
+const aot_doc_4 =
+  "[[a.b]]\nx = 0\n\n[[a.b]]\nx = 1\n\n[[a.b]]\nx = 2\n\n[[a.b]]\nx = 3\n"
 
 const aot_doc_1 = "[[a.b]]\nx = 0\n"
 

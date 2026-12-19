@@ -8,7 +8,8 @@ import molt/value
 
 // Example 1: Parse, read, edit, emit
 
-const example1_input = "[server]
+const example1_input =
+  "[server]
 host = \"localhost\"
 port = 8080
 
@@ -17,7 +18,8 @@ port = 8080
 enabled = false
 "
 
-const example1_expected = "[server]
+const example1_expected =
+  "[server]
 host = \"localhost\"
 port = 443
 
@@ -40,7 +42,8 @@ pub fn example1_parse_read_edit_emit_test() {
 
 // Example 2: Batch edits
 
-const example2_input = "[database]
+const example2_input =
+  "[database]
 host = \"db.internal\"
 port = 5432
 pool_size = 10
@@ -51,7 +54,8 @@ host = \"replica.internal\"
 port = 5432
 "
 
-const example2_expected = "[database]
+const example2_expected =
+  "[database]
 hostname = \"db.internal\"
 port = 5432
 replica = { host = \"replica.internal\", port = 5432, pool_size = 10, timeout = 30 }

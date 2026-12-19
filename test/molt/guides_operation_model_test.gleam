@@ -16,7 +16,8 @@ import molt/error
 import molt/ops
 import molt/types
 
-const input = "# my_action - example project manifest
+const input =
+  "# my_action - example project manifest
 name = 'my_action'
 
 # A block table the migration flips to an inline table.
@@ -37,7 +38,8 @@ esbuild_version = '0.28.0'
 minify = true
 "
 
-const expected = "# my_action - example project manifest
+const expected =
+  "# my_action - example project manifest
 name = 'my_action'
 # A block table the migration flips to an inline table.
 repository = { type = 'github', user = 'example-org', repo = 'my_action' }

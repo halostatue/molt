@@ -1,10 +1,10 @@
 name: Gleam Test
 
 on:
+  pull_request:
   push:
     branches:
       - main
-  pull_request:
   workflow_dispatch:
 
 permissions: {}
@@ -14,6 +14,56 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  quality:
+    name: Gleam Quality
+
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          disable-sudo: true
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            builds.hex.pm:443
+            github.com:443
+            hex.pm:443
+            objects.githubusercontent.com:443
+            registry.npmjs.org:443
+            release-assets.githubusercontent.com:443
+            repo.hex.pm:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        id: beam
+        with:
+          otp-version: 29
+          gleam-version: '1.19'
+          rebar3-version: '3'
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: builds@gleam-${{ steps.beam.outputs.gleam-version }}-otp-${{ steps.beam.outputs.otp-version }}-hash-${{ hashFiles('**/manifest.toml') }}
+          path: |
+            **/build
+
+      - run: gleam deps download
+      - run: gleam build --warnings-as-errors
+
+      - name: Format check
+        run: gleam format --check src test
+
+      - name: Lint
+        run: gleam run -m glinter
+
   test-beam:
     name: Gleam ${{ matrix.gleam }} OTP ${{ matrix.otp }}
 
@@ -21,27 +71,26 @@ jobs:
       fail-fast: false
       matrix:
         gleam:
-          - '1.14'
-          - '1.15'
-          - '1.16'
           - '1.17'
+          - '1.18'
+          - '1.19'
         otp:
           - 27
           - 28
           - 29
-        include:
+        exclude:
+          # Gleam 1.17 does not support OTP 29
           - gleam: '1.17'
-            otp: 28
-            quality: true
+            otp: 29
 
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: read
 
     steps:
-      - name: Harden the runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           disable-sudo: true
           egress-policy: block
@@ -64,9 +113,9 @@ jobs:
         with:
           otp-version: ${{ matrix.otp }}
           gleam-version: ${{ matrix.gleam }}
-          rebar3-version: "3"
+          rebar3-version: '3'
 
-      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: builds@gleam-${{ steps.beam.outputs.gleam-version }}-otp-${{ steps.beam.outputs.otp-version }}-hash-${{ hashFiles('**/manifest.toml') }}
           path: |
@@ -76,14 +125,6 @@ jobs:
       - run: gleam build --warnings-as-errors
       - run: gleam test --target erlang
 
-      - name: Format check
-        if: matrix.quality
-        run: gleam format --check src test
-
-      - name: Lint
-        if: matrix.quality
-        run: gleam run -m glinter
-
   test-bun:
     name: Gleam ${{ matrix.gleam }} OTP ${{ matrix.otp }} / Bun ${{ matrix.bun }}
 
@@ -91,23 +132,30 @@ jobs:
       fail-fast: false
       matrix:
         gleam:
-          - '1.14'
-          - '1.15'
-          - '1.16'
           - '1.17'
+          - '1.18'
+          - '1.19'
         otp:
-          - 28
+          - 29
         bun:
           - latest
+        exclude:
+          # Gleam 1.17 does not support OTP 29
+          - gleam: '1.17'
+            otp: 29
+        include:
+          - gleam: '1.17'
+            otp: 28
+            bun: latest
 
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: read
 
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           disable-sudo: true
           egress-policy: block
@@ -137,7 +185,7 @@ jobs:
         with:
           bun-version: ${{ matrix.bun }}
 
-      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: builds@gleam-${{ steps.beam.outputs.gleam-version }}-otp-${{ steps.beam.outputs.otp-version }}-bun-${{ steps.bun.outputs.bun-version }}-hash-${{ hashFiles('**/manifest.toml') }}
           path: |
@@ -153,29 +201,37 @@ jobs:
       fail-fast: false
       matrix:
         gleam:
-          - '1.14'
-          - '1.15'
-          - '1.16'
           - '1.17'
+          - '1.18'
+          - '1.19'
         otp:
-          - 28
+          - 29
         deno:
           - v2.x
+        exclude:
+          # Gleam 1.17 does not support OTP 29
+          - gleam: '1.17'
+            otp: 29
+        include:
+          - gleam: '1.17'
+            otp: 28
+            deno: v2.x
 
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: read
 
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           disable-sudo: true
           egress-policy: block
           allowed-endpoints: >
             api.github.com:443
             builds.hex.pm:443
+            dl.deno.land:443
             deno.com:443
             github.com:443
             hex.pm:443
@@ -193,14 +249,14 @@ jobs:
         with:
           otp-version: ${{ matrix.otp }}
           gleam-version: ${{ matrix.gleam }}
-          rebar3-version: "3"
+          rebar3-version: '3'
 
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         id: deno
         with:
           deno-version: ${{ matrix.deno }}
 
-      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: builds@gleam-${{ steps.beam.outputs.gleam-version }}-otp-${{ steps.beam.outputs.otp-version }}-deno-${{ steps.deno.outputs.deno-version }}-hash-${{ hashFiles('**/manifest.toml') }}
           path: |
@@ -216,24 +272,34 @@ jobs:
       fail-fast: false
       matrix:
         gleam:
-          - '1.14'
-          - '1.15'
-          - '1.16'
           - '1.17'
+          - '1.18'
+          - '1.19'
         otp:
-          - 28
+          - 29
         node:
           - 24.x
           - 26.x
+        exclude:
+          # Gleam 1.17 does not support OTP 29
+          - gleam: '1.17'
+            otp: 29
+        include:
+          - gleam: '1.17'
+            otp: 28
+            node: 24.x
+          - gleam: '1.17'
+            otp: 28
+            node: 26.x
 
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: read
 
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           disable-sudo: true
           egress-policy: block
@@ -256,14 +322,14 @@ jobs:
         with:
           otp-version: ${{ matrix.otp }}
           gleam-version: ${{ matrix.gleam }}
-          rebar3-version: "3"
+          rebar3-version: '3'
 
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         id: node
         with:
           node-version: ${{ matrix.node }}
 
-      - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: builds@gleam-${{ steps.beam.outputs.gleam-version }}-otp-${{ steps.beam.outputs.otp-version }}-node-${{ steps.node.outputs.node-version }}-hash-${{ hashFiles('**/manifest.toml') }}
           path: |

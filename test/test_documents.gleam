@@ -1,4 +1,5 @@
-pub const config = "# Project configuration
+pub const config =
+  "# Project configuration
 title = 'molt'
 version = '1.0.0'
 enabled = true # Do we need this?
@@ -41,7 +42,8 @@ options = { strict = true, fix = false }
 verbose = false
 "
 
-pub const simple_config = "[server]
+pub const simple_config =
+  "[server]
 hostname = \"localhost\"
 port     = 8080
 options  = {

@@ -177,7 +177,8 @@ fn has_exact_header(text: String, header: String) -> Bool {
   |> list.any(fn(line) { string.trim(line) == header })
 }
 
-const input = "
+const input =
+  "
 # sneetches - example project manifest used by the molt usage guide.
 # Comments, inline tables, and untouched formatting survive every operation
 # that doesn't address their node.

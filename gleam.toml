@@ -1,5 +1,5 @@
 name = "molt"
-version = "1.0.0"
+version = "1.0.1"
 description = "TOML transformed"
 licences = ["Apache-2.0"]
 gleam = ">= 1.14.0"

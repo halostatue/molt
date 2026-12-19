@@ -61,8 +61,8 @@ import molt/internal/utils
 import molt/internal/validate
 import molt/ops.{type Operation}
 import molt/types.{
-  type Document, type DocumentIndex, type Path as Path, type PathSegment,
-  type TomlKind, Document, IndexSegment, KeySegment,
+  type Document, type DocumentIndex, type Path, type PathSegment, type TomlKind,
+  Document, IndexSegment, KeySegment,
 }
 import molt/value.{type Value}
 

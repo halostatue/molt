@@ -1377,7 +1377,8 @@ fn marked_entry(path: List(String), marker: String) -> Node(TomlKind) {
   )
 }
 
-const aot_sub = "[[a.b]]
+const aot_sub =
+  "[[a.b]]
 x = 1
 
 [[a.b]]

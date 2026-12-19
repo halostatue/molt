@@ -1,8 +1,8 @@
 # `molt` Operations
 
 Every edit in molt is an `ops.Operation`. The high-level functions on `molt`
-(e.g. `molt.set`) are each single-operation sugar over `molt.run`, which applies
-a list of `molt/ops` operations to a document.
+(e.g. `molt.set`) are each single-operation sugar over `molt.run`, which
+applies a list of `molt/ops` operations to a document.
 
 ```gleam
 import molt
@@ -11,15 +11,17 @@ import molt/value
 ```
 
 `molt.run` folds operations over the document, short-circuiting on the first
-error: either the document is fully transformed, or you get the `Error` from the
-operation that failed and your original `doc` binding is left untouched. It
-refuses to run against a document that still has validation errors (see the
+error: either the document is fully transformed, or you get the `Error` from
+the operation that failed and your original `doc` binding is left untouched.
+It refuses to run against a document that still has validation errors (see the
 [usage guide](usage.md#validation-and-repair)). Every example below shows the
 single-operation function form _and_ its `molt.run` batch equivalent; the two
 are exactly interchangeable.
 
 Operations are grouped in this document by purpose: writing values, relocating
 nodes, array and table editing, representation, and comments.
+
+<!-- rumdl-disable MD013 -->
 
 | Operation                           | Function form         | Summary                                             |
 | ----------------------------------- | --------------------- | --------------------------------------------------- |
@@ -41,6 +43,8 @@ nodes, array and table editing, representation, and comments.
 | [`Transfer`](#transfer)             | `molt.transfer`       | Move all keys, then delete the source table         |
 | [`Update`](#update)                 | `molt.update`         | Transform a value via a callback                    |
 
+<!-- rumdl-enable MD013 -->
+
 Examples below use small, focused documents so each input and output is exact.
 Molt preserves the formatting, comments, and whitespace of every node an
 operation does not touch; newly created nodes get uniform formatting.
@@ -57,16 +61,16 @@ Creates or overwrites a scalar, array, or inline-table value at `path`. If
 resolves to an existing value node, the value is replaced in place, preserving
 its surrounding formatting and comments.
 
-`Set` deals in value nodes only — on both the `path` and the `value` side — and
-returns `TypeMismatch` when either would be structural:
+`Set` deals in value nodes only — on both the `path` and the `value` side —
+and returns `TypeMismatch` when either would be structural:
 
-- If `path` resolves to a structural node (a section table, array of tables, or
-  implicit table). Use `Place` or `Representation` to overwrite structure.
+- If `path` resolves to a structural node (a section table, array of tables,
+  or implicit table). Use `Place` or `Representation` to overwrite structure.
 
 - If `value` would render a structural node (a section table or array of
   tables): the _intent_ of those `Value` shapes is a header, not a value. To
-  write a `[header]` / `[[header]]`, use `Place`; to write the same data inline,
-  coerce first with `value.as_inline_table` or `value.as_array`.
+  write a `[header]` / `[[header]]`, use `Place`; to write the same data
+  inline, coerce first with `value.as_inline_table` or `value.as_array`.
 
 _**Input**_
 
@@ -101,8 +105,8 @@ molt.place(doc: Document, path: String, value: Value)
 ```
 
 Writes `value` at `path`, removing whatever is already there first. Unlike
-`Set`, `Place` accepts structural values, so it can replace a value with a table
-or a table with a value.
+`Set`, `Place` accepts structural values, so it can replace a value with a
+table or a table with a value.
 
 _**Input**_
 
@@ -146,8 +150,8 @@ Deletes the node at `path`. If the path resolves to an implicit table, the
 implicit table and _all_ concrete nodes beneath it are removed.
 
 In the example below `a.b` is an implicit table (implied by `a.b.q` and the
-`[a.b.c]` header), so removing it takes `a.b.q` and the whole `[a.b.c]` subtree
-with it. To delete a single leaf, target it directly with
+`[a.b.c]` header), so removing it takes `a.b.q` and the whole `[a.b.c]`
+subtree with it. To delete a single leaf, target it directly with
 `molt.remove(doc, "a.b.q")`.
 
 _**Input**_
@@ -183,10 +187,11 @@ Move(from: String, to: String)
 molt.move(doc: Document, from: String, to: String)
 ```
 
-Relocates a node from `from` to `to`. The destination must not already exist and
-its last segment must be a key (not an index). Works for keys, tables, and array
-of tables. Moving a table rewrites its header: `molt.move(doc, "a.b", "c")`
-turns `[a.b]` into `[c]`, carrying its keys and comments along.
+Relocates a node from `from` to `to`. The destination must not already exist
+and its last segment must be a key (not an index). Works for keys, tables, and
+array of tables. Moving a table rewrites its header:
+`molt.move(doc, "a.b", "c")` turns `[a.b]` into `[c]`, carrying its keys and
+comments along.
 
 _**Input**_
 
@@ -227,10 +232,11 @@ Rename(path: String, to: String)
 molt.rename(doc: Document, path: String, to: String)
 ```
 
-Renames the last segment of `path` to `to`. The new name must not already exist
-as a sibling. Renaming an implicit table updates every concrete descendant that
-references it. For a table, `molt.rename(doc, "a.b", "config")` renames the last
-segment only: `[a.b]` becomes `[a.config]`.
+Renames the last segment of `path` to `to`. The new name must not already
+exist as a sibling. Renaming an implicit table updates every concrete
+descendant that references it. For a table,
+`molt.rename(doc, "a.b", "config")` renames the last segment only: `[a.b]`
+becomes `[a.config]`.
 
 _**Input**_
 
@@ -272,8 +278,8 @@ molt.move_keys(
 )
 ```
 
-Moves the named `keys` from the table at `from` into the table at `to`. Keys not
-present in `from` are ignored. If `to` does not exist (or is implicit) a
+Moves the named `keys` from the table at `from` into the table at `to`. Keys
+not present in `from` are ignored. If `to` does not exist (or is implicit) a
 concrete table is created. `on_conflict` follows the
 [conflict strategies](#conflict-strategy).
 
@@ -336,8 +342,8 @@ molt.transfer(
 )
 ```
 
-Moves _all_ keys from `from` into `to`, then removes the now-empty `from` table.
-`to` is created if it does not exist. `on_conflict` follows the
+Moves _all_ keys from `from` into `to`, then removes the now-empty `from`
+table. `to` is created if it does not exist. `on_conflict` follows the
 [conflict strategies](#conflict-strategy).
 
 _**Input**_
@@ -398,8 +404,8 @@ molt.merge_values(
 ```
 
 Writes a list of `#(key, value)` entries into the concrete table (or array of
-tables entry) at `path`. Each entry key is parsed as a path relative to `path`,
-so dotted keys nest. `on_conflict` follows the
+tables entry) at `path`. Each entry key is parsed as a path relative to
+`path`, so dotted keys nest. `on_conflict` follows the
 [conflict strategies](#conflict-strategy), applied per existing leaf key.
 
 _**Input**_
@@ -449,9 +455,10 @@ Append(path: String, value: Value)
 molt.append(doc: Document, path: String, value: Value)
 ```
 
-Appends one `value` to the array (or array of tables) at `path`. For an array of
-tables the value must be table-like; appending one adds a new `[[…]]` entry. The
-first example below appends to a plain array, the second to an array of tables.
+Appends one `value` to the array (or array of tables) at `path`. For an array
+of tables the value must be table-like; appending one adds a new `[[…]]`
+entry. The first example below appends to a plain array, the second to an
+array of tables.
 
 _**Input**_
 
@@ -648,9 +655,9 @@ molt.ensure_exists(doc: Document, path: String, kind: TomlKind)
 ```
 
 Creates a table or array of tables at `path`. If the structure already exists,
-nothing changes; if `path` is an implicit table and `kind` is `types.Table`, the
-implicit table is promoted into an explicit header. The `kind` parameter must be
-`types.Table` or `types.ArrayOfTables`.
+nothing changes; if `path` is an implicit table and `kind` is `types.Table`,
+the implicit table is promoted into an explicit header. The `kind` parameter
+must be `types.Table` or `types.ArrayOfTables`.
 
 _**Input**_
 
@@ -693,8 +700,8 @@ Converts the table or array of tables at `path` between block form (`[table]`
 headers) and inline form (`{ … }` / `[{ … }]`). Data is preserved; only the
 representation changes. Conversions that would produce invalid TOML (e.g.
 inlining a table with sub-table descendants) are rejected. The example below
-converts to inline form with [`ops.Inline`](#form), then feeds that result back
-through the reverse, `ops.Block`, to recover the block form.
+converts to inline form with [`ops.Inline`](#form), then feeds that result
+back through the reverse, `ops.Block`, to recover the block form.
 
 _**Input**_
 
@@ -803,11 +810,12 @@ SetComments(path: String, comments: Comments)
 molt.set_comments(doc: Document, path: String, comments: Comments)
 ```
 
-Replaces the comments on the node at `path` with an [`ops.Comments`](#comments)
-value: leading lines above the node, and an optional trailing comment on its
-line. The path must resolve to a concrete node (not an implicit table) or the
-root of the document (`""`). To read comments back, see `molt.get_comments` in
-the [usage guide](usage.md#reading-values).
+Replaces the comments on the node at `path` with an
+[`ops.Comments`](#comments) value: leading lines above the node, and an
+optional trailing comment on its line. The path must resolve to a concrete
+node (not an implicit table) or the root of the document (`""`). To read
+comments back, see `molt.get_comments` in the
+[usage guide](usage.md#reading-values).
 
 _**Input**_
 
@@ -909,21 +917,21 @@ already exists in the destination:
 
 `SetComments` takes an `ops.Comments(leading:, trailing:)`: `leading` is the
 list of comment lines above the node, and `trailing` is an optional inline
-comment on the node's own line. A leading `#` is added automatically if you omit
-it.
+comment on the node's own line. A leading `#` is added automatically if you
+omit it.
 
 ### Representation Form {#form}
 
 `Representation` takes a `Form`: `ops.Inline` converts a table to inline form
-(`{ … }` / `[{ … }]`), and `ops.Block` converts it back to block form (`[table]`
-headers).
+(`{ … }` / `[{ … }]`), and `ops.Block` converts it back to block form
+(`[table]` headers).
 
 ## Batch Execution {#batch-execution}
 
-`molt.run` applies a list of operations as one atomic batch: it folds them over
-the document in order and short-circuits on the first error. Either every
-operation applies and you get the transformed document, or one fails and you get
-its `Error`. In the example below, if `rating` does not exist, `molt.run`
+`molt.run` applies a list of operations as one atomic batch: it folds them
+over the document in order and short-circuits on the first error. Either every
+operation applies and you get the transformed document, or one fails and you
+get its `Error`. In the example below, if `rating` does not exist, `molt.run`
 returns that operation's `Error`.
 
 ```gleam

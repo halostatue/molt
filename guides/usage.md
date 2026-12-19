@@ -8,7 +8,8 @@ tree (CST) rather than just extracting values, so your edits don't destroy the
 human-authored structure of the file.
 
 Molt is _not_ a general-purpose TOML library, but specifically built for safe
-programmatic editing of TOML files. For general TOML reading, prefer [tom][tom].
+programmatic editing of TOML files. For general TOML reading, prefer
+[tom][tom].
 
 ### Two Levels of Abstraction {#two-abstractions}
 
@@ -20,8 +21,8 @@ Molt offers two main API layers.
   `molt.run`; the [Operations Reference][ops] catalogues them all.
 
 - **`molt/cst`**: direct, lossless manipulation of concrete syntax tree nodes.
-  This lower level API can produce structurally valid (but semantically invalid)
-  TOML. Use it for surgery the high-level API can't express (see the
+  This lower level API can produce structurally valid (but semantically
+  invalid) TOML. Use it for surgery the high-level API can't express (see the
   [Repairing Invalid TOML][rit] guide).
 
 A companion module, **`molt/value`**, models TOML values for reading and
@@ -32,15 +33,15 @@ necessarily _representation_ (see [The Value Type](#the-value-type)).
 
 Molt parses a TOML document into a CST and emits it back to text. Parsing is
 always done against the TOML 1.1 syntax, and by default `to_string` reproduces
-the input _exactly_: every comment, blank line, and bit of whitespace alignment
-is preserved. Molt does not reformat, re-quote, or re-version your document
-unless you ask it to.
+the input _exactly_: every comment, blank line, and bit of whitespace
+alignment is preserved. Molt does not reformat, re-quote, or re-version your
+document unless you ask it to.
 
-The one representation molt adjusts on its own is key quoting: a key whose name
-isn't a valid bare key (it contains spaces, dots, or other special characters)
-is quoted automatically on output, so an edit can never emit invalid TOML.
-Setting a key named `my key` writes `"my key" = …`, while `simple-key` stays
-bare.
+The one representation molt adjusts on its own is key quoting: a key whose
+name isn't a valid bare key (it contains spaces, dots, or other special
+characters) is quoted automatically on output, so an edit can never emit
+invalid TOML. Setting a key named `my key` writes `"my key" = …`, while
+`simple-key` stays bare.
 
 ```gleam
 import molt
@@ -73,16 +74,16 @@ invalid still returns `Ok(doc)` but carries an error count and the details can
 be recovered with `molt.document_errors` (see
 [Validation and Repair](#validation-and-repair)).
 
-> TOML documents must be UTF-8, so normal Gleam strings are correct most of the
-> time. To fully preserve all bytes in a source stream on JavaScript (UTF-8
-> BOMs), `molt.parse_bits` may be called. If the provided `BitArray` isn't
-> UTF-8, an `InvalidSourceEncoding` error will be returned.
+> TOML documents must be UTF-8, so normal Gleam strings are correct most of
+> the time. To fully preserve all bytes in a source stream on JavaScript
+> (UTF-8 BOM characters), `molt.parse_bits` may be called. If the provided
+> `BitArray` isn't UTF-8, an `InvalidSourceEncoding` error will be returned.
 
 ### Output Version {#output-version}
 
 A document may be configured with a version (the default is TOML 1.1), but the
-version only matters on output. To output as TOML 1.0, use `set_version` before
-output:
+version only matters on output. To output as TOML 1.0, use `set_version`
+before output:
 
 ```gleam
 // The default version is `molt.v1_1`
@@ -90,8 +91,8 @@ molt.set_version(doc, to: molt.v1_0)
 |> molt.to_string
 ```
 
-Emitting the `simple_config` document as TOML 1.0 collapses the multiline inline
-table to a single line and removes the inline table comment.
+Emitting the `simple_config` document as TOML 1.0 collapses the multiline
+inline table to a single line and removes the inline table comment.
 
 ```toml
 [server]
@@ -154,8 +155,8 @@ url = "postgres://"
 
 TOML supports both Unix (`\n`) and Windows (`\r\n`) newlines to mark separated
 lines, and Molt leaves parsed newlines unmodified. But what about newlines
-inserted when modifying the document? Molt uses the _first_ line break found in
-the parsed document to become the newline style used in the rest of the
+inserted when modifying the document? Molt uses the _first_ line break found
+in the parsed document to become the newline style used in the rest of the
 document. If the document has been created fresh, only Unix newlines will be
 used for these added nodes.
 
@@ -175,9 +176,9 @@ molt.has(doc, "servers[0].host")    // `host` in the first [[servers]] entry
 
 - **Key Segments** are separated by `.`: `a.b.c` descends three levels.
 
-- **Index Segments** use brackets: `servers[0]` selects the first element of an
-  array (or array of tables). Negative indexes are supported to count from the
-  end, making `tags[-1]` is the last element.
+- **Index Segments** use brackets: `servers[0]` selects the first element of
+  an array (or array of tables). Negative indexes are supported to count from
+  the end, making `tags[-1]` is the last element.
 
 - **Quoted segments** address keys that aren't valid bare keys (keys with
   spaces, dots, or other special characters). Single quotes are literal (no
@@ -189,12 +190,12 @@ molt.has(doc, "servers[0].host")    // `host` in the first [[servers]] entry
   ```
 
 Lookups resolve by the _resolved_ key name, so a segment matches a key
-regardless of how either is written: `a.'x'`, `a."x"`, and `a.x` all resolve to
-the same key `x`.
+regardless of how either is written: `a.'x'`, `a."x"`, and `a.x` all resolve
+to the same key `x`.
 
 The empty path `""` addresses the document root so that `molt.get(doc, "")`
-returns the root as a table value, and `molt.keys(doc, "")` lists the top-level
-keys (those before any `[table]` header).
+returns the root as a table value, and `molt.keys(doc, "")` lists the
+top-level keys (those before any `[table]` header).
 
 ## Reading Values {#reading-values}
 
@@ -237,12 +238,12 @@ The provided path must resolve to a concrete node (not an implicit table).
 
 ### Document Comments {#document-comments}
 
-Molt supports document comments separately from node comments. `Header` comments
-begin at the top of the document and continue until there is a blank line.
-`Trailer` comments collect all comments from the last value node to the end of
-the document. If no blank line exists, then all of the leading comments belong
-to the first value node. If a document is only comments, all of the comments
-belong to the `Header`.
+Molt supports document comments separately from node comments. `Header`
+comments begin at the top of the document and continue until there is a blank
+line. `Trailer` comments collect all comments from the last value node to the
+end of the document. If no blank line exists, then all of the leading comments
+belong to the first value node. If a document is only comments, all of the
+comments belong to the `Header`.
 
 ```toml
 # A header comment starts from the beginning of the file until a blank line
@@ -255,8 +256,8 @@ node = 1 # Node trailing comment
 ```
 
 The functions to manipulate document comments are `molt.get_document_comments`
-and `molt.set_document_comments`. Each takes a comment position marker (`Header`
-or `Trailer`).
+and `molt.set_document_comments`. Each takes a comment position marker
+(`Header` or `Trailer`).
 
 ```gleam
 let assert Ok(doc) = molt.parse("# title\n\nx = 1\n# end of file\n")
@@ -274,9 +275,10 @@ this blank line).
 
 ## The Operation Model {#the-operation-model}
 
-Every edit in molt is an **operation**. The high-level functions (`set`, `move`,
-`rename`, `representation`, and the rest) are each single-operation sugar over
-`molt.run`, which applies a list of `molt/ops` operations to a document:
+Every edit in molt is an **operation**. The high-level functions (`set`,
+`move`, `rename`, `representation`, and the rest) are each single-operation
+sugar over `molt.run`, which applies a list of `molt/ops` operations to a
+document:
 
 ```gleam
 molt.set(doc, "server.port", value.int(443))
@@ -421,31 +423,35 @@ minify = true
 entry = 'my_action.gleam'
 ```
 
-### Operations at a glance {#operations-at-a-glance}
+### Operations at a Glance {#operations-at-a-glance}
 
-Each operation has a high-level function (shown) and a matching `ops.Operation`
-constructor that `molt.run` takes. Follow a link for the full signature,
-behaviour, and examples in the [Operations Reference][ops].
+Each operation has a high-level function (shown) and a matching
+`ops.Operation` constructor that `molt.run` takes. Follow a link for the full
+signature, behaviour, and examples in the [Operations Reference][ops].
 
-| Function                                                                        | What it does                                                                            |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [`molt.set`](https://molt.hexdocs.pm/operations.html#set)                       | Upsert a scalar, array, or inline-table value (creating implicit ancestors).            |
-| [`molt.update`](https://molt.hexdocs.pm/operations.html#update)                 | Transform an existing value in place via a callback.                                    |
-| [`molt.place`](https://molt.hexdocs.pm/operations.html#place)                   | Write a value unconditionally, replacing whatever is there (structural values allowed). |
-| [`molt.ensure_exists`](https://molt.hexdocs.pm/operations.html#ensure-exists)   | Ensures a table or array of tables exists.                                              |
-| [`molt.remove`](https://molt.hexdocs.pm/operations.html#remove)                 | Delete a node; for an implicit table, everything beneath it.                            |
-| [`molt.rename`](https://molt.hexdocs.pm/operations.html#rename)                 | Rename the last segment of a path.                                                      |
-| [`molt.move`](https://molt.hexdocs.pm/operations.html#move)                     | Relocate a key, table, or array of tables to a new path.                                |
-| [`molt.move_keys`](https://molt.hexdocs.pm/operations.html#move-keys)           | Move named keys between tables, with a conflict strategy.                               |
-| [`molt.transfer`](https://molt.hexdocs.pm/operations.html#transfer)             | Move all keys out of a table, then remove the empty source.                             |
-| [`molt.merge_values`](https://molt.hexdocs.pm/operations.html#merge-values)     | Write `#(key, value)` entries into a table (keys nest as paths).                        |
-| [`molt.append`](https://molt.hexdocs.pm/operations.html#append)                 | Append one value to an array or array of tables.                                        |
-| [`molt.concat`](https://molt.hexdocs.pm/operations.html#concat)                 | Append several values to an array.                                                      |
-| [`molt.insert`](https://molt.hexdocs.pm/operations.html#insert)                 | Insert into an array before an index (negative counts from the end).                    |
-| [`molt.insert_key`](https://molt.hexdocs.pm/operations.html#insert-key)         | Insert a key/value before an existing key, preserving order.                            |
-| [`molt.representation`](https://molt.hexdocs.pm/operations.html#representation) | Convert a table or array of tables between inline and block form.                       |
-| [`molt.set_comments`](https://molt.hexdocs.pm/operations.html#set-comments)     | Replace a node's leading and trailing comments.                                         |
-| [`molt.move_comments`](https://molt.hexdocs.pm/operations.html#move-comments)   | Move comments from one node to another.                                                 |
+<!-- rumdl-disable MD013 -->
+
+| Function                                  | What it does                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`molt.set`][m-set]                       | Upsert a scalar, array, or inline-table value (creating implicit ancestors).            |
+| [`molt.update`][m-update]                 | Transform an existing value in place via a callback.                                    |
+| [`molt.place`][m-place]                   | Write a value unconditionally, replacing whatever is there (structural values allowed). |
+| [`molt.ensure_exists`][m-ensure_exists]   | Ensures a table or array of tables exists.                                              |
+| [`molt.remove`][m-remove]                 | Delete a node; for an implicit table, everything beneath it.                            |
+| [`molt.rename`][m-rename]                 | Rename the last segment of a path.                                                      |
+| [`molt.move`][m-move]                     | Relocate a key, table, or array of tables to a new path.                                |
+| [`molt.move_keys`][m-move_keys]           | Move named keys between tables, with a conflict strategy.                               |
+| [`molt.transfer`][m-transfer]             | Move all keys out of a table, then remove the empty source.                             |
+| [`molt.merge_values`][m-merge_values]     | Write `#(key, value)` entries into a table (keys nest as paths).                        |
+| [`molt.append`][m-append]                 | Append one value to an array or array of tables.                                        |
+| [`molt.concat`][m-concat]                 | Append several values to an array.                                                      |
+| [`molt.insert`][m-insert]                 | Insert into an array before an index (negative counts from the end).                    |
+| [`molt.insert_key`][m-insert_key]         | Insert a key/value before an existing key, preserving order.                            |
+| [`molt.representation`][m-representation] | Convert a table or array of tables between inline and block form.                       |
+| [`molt.set_comments`][m-set_comments]     | Replace a node's leading and trailing comments.                                         |
+| [`molt.move_comments`][m-move_comments]   | Move comments from one node to another.                                                 |
+
+<!-- rumdl-enable MD013 -->
 
 A few operations take extra `molt/ops` types. `move_keys`, `transfer`, and
 `merge_values` take an `ops.ConflictStrategy`, deciding what happens when a
@@ -494,9 +500,9 @@ let assert Ok(m) = value.multiline_literal_string("a\nb")
 ```
 
 The date/time constructors are `offset_datetime`, `local_datetime`,
-`local_date`, `local_time` (and `datetime`, which classifies any of them). Molt
-does not model the calendar. A date/time value is treated as validated source
-text, so `unwrap_datetime` returns that unmodified.
+`local_date`, `local_time` (and `datetime`, which classifies any of them).
+Molt does not model the calendar. A date/time value is treated as validated
+source text, so `unwrap_datetime` returns that unmodified.
 
 ### Unwrapping Values {#unwrapping-values}
 
@@ -530,22 +536,23 @@ serialization is canonical: `value.hex_int(255)` emits `0xff`, dropping any
 original casing or underscores; strings lose multiline/escape styling;
 structural values lose comments and formatting.
 
-To create a new value that preserves a _specific_ textual representation, parse
-it from text with `value.parse_value`, which retains the source spelling:
+To create a new value that preserves a _specific_ textual representation,
+parse it from text with `value.parse_value`, which retains the source
+spelling:
 
 ```gleam
 let assert Ok(v) = value.parse_value("1_000")     // serializes as 1_000
 let assert Ok(v) = value.parse_value("0xFF00FF")  // serializes as 0xFF00FF
 ```
 
-In most cases value-level manipulation is unnecessary: the `molt/ops` operations
-driven through `molt.run` (and the high-level functions) preserve the document's
-representation for everything they don't touch.
+In most cases value-level manipulation is unnecessary: the `molt/ops`
+operations driven through `molt.run` (and the high-level functions) preserve
+the document's representation for everything they don't touch.
 
-### Comment Loss When Replacing a Container with a Value {#value-comment-loss}
+### Comment Loss When Replacing a Container With a Value {#value-comment-loss}
 
-Replacing an array or inline table value (through `molt.update`, `molt.set`, or
-other operations that use `Value`) drops the comments _inside_ it.
+Replacing an array or inline table value (through `molt.update`, `molt.set`,
+or other operations that use `Value`) drops the comments _inside_ it.
 
 ```toml
 arr = [
@@ -556,14 +563,15 @@ arr = [
 ]
 ```
 
-Given the TOML above, replacing `arr` wholesale loses the `# about two` comment.
-This applies equally to arrays and inline tables (including TOML 1.1 multiline
-inline tables with interleaved comments).
+Given the TOML above, replacing `arr` wholesale loses the `# about two`
+comment. This applies equally to arrays and inline tables (including TOML 1.1
+multiline inline tables with interleaved comments).
 
 Targeting a single member instead is an in-place swap that leaves its siblings
 and their comments untouched: `molt.set(doc, "arr[0]", value.int(9))` rewrites
-just the first element, and the `# about two` comment on the second survives. So
-edit the member you mean to change rather than rebuilding the whole container.
+just the first element, and the `# about two` comment on the second survives.
+So edit the member you mean to change rather than rebuilding the whole
+container.
 
 Operations that move the container without writing a `Value` over it are
 lossless: `molt.move` and `molt.rename` relocate the existing CST nodes, so a
@@ -579,17 +587,19 @@ value.
 - **Does it contain a newline (`\n`)?** If so the result is a multiline string
   (`"""…"""` / `'''…'''`); otherwise a single-line string (`"…"` / `'…'`).
 
-- **Would a basic string have to escape anything?** Basic strings escape `"` and
-  `\`. If the value contains neither, molt uses the basic form — the
+- **Would a basic string have to escape anything?** Basic strings escape `"`
+  and `\`. If the value contains neither, molt uses the basic form — the
   conventional default. If it contains either, molt prefers the literal form,
   which escapes nothing.
 
-A literal is chosen only when it is _feasible_. A literal string cannot contain
-its own delimiter (`'`, or `'''` for a multiline literal) or a control character
-other than tab (multiline literals also allow newline and carriage return). When
-a literal can't represent the value — it holds a `'`, or a control character
-such as ESC or backspace that only an escape can encode — molt falls back to the
-basic form and escapes as needed.
+A literal is chosen only when it is _feasible_. A literal string cannot
+contain its own delimiter (`'`, or `'''` for a multiline literal) or a control
+character other than tab (multiline literals also allow newline and carriage
+return). When a literal can't represent the value — it holds a `'`, or a
+control character such as ESC or backspace that only an escape can encode —
+molt falls back to the basic form and escapes as needed.
+
+<!-- rumdl-disable MD013 -->
 
 | Content                              | Style                                                  |
 | ------------------------------------ | ------------------------------------------------------ |
@@ -597,9 +607,12 @@ basic form and escapes as needed.
 | `"` or `\`, literal feasible         | `'literal'` (`'''multiline literal'''` with a newline) |
 | `"` or `\`, but literal not feasible | falls back to `"basic"` / `"""multiline basic"""`      |
 
-For explicit control, use `value.basic_string`, `value.multiline_basic_string`,
-`value.literal_string`, or `value.multiline_literal_string`, or coerce an
-existing string with `value.as_basic_string` and friends.
+<!-- rumdl-enable MD013 -->
+
+For explicit control, use `value.basic_string`,
+`value.multiline_basic_string`, `value.literal_string`, or
+`value.multiline_literal_string`, or coerce an existing string with
+`value.as_basic_string` and friends.
 
 ## Error Handling {#error-handling}
 
@@ -623,14 +636,15 @@ Common `MoltError` variants (see `molt/error` for the full list):
 
 - `ParseError(message:, offset:)` — the source could not be tokenized.
 - `InvalidPath(message:)` — the path string is malformed.
-- `NotFound(path:, at:)` — nothing at `path`; `at` shows how far resolution got.
+- `NotFound(path:, at:)` — nothing at `path`; `at` shows how far resolution
+  got.
 - `AlreadyExists(path:, current:)` — something already exists where a new node
   was required (e.g. a move/rename collision).
 - `TypeMismatch(path:, expected:, got:)` — the node at `path` is the wrong
   shape.
 - `IndexOutOfRange(path:, index:, length:)` — array index out of bounds.
-- `InvalidDocument` — the operation was attempted on a document with unresolved
-  validation errors.
+- `InvalidDocument` — the operation was attempted on a document with
+  unresolved validation errors.
 - `UpdateError(message:)` — returned by your own `update` callback via
   `molt.update_error`.
 
@@ -650,7 +664,7 @@ Molt separates two failure modes:
    semantically broken data by accident.
 
 To load a broken document, fix it, and re-check it, repair through the CST
-layer, where `cst.to_document` revalidates the tree.
+layer, where `cst.to_document` re-validates the tree.
 
 ```gleam
 import molt
@@ -668,3 +682,20 @@ See the [Repairing Invalid TOML][rit] guide for the full workflow.
 [tom]: https://tom.hexdocs.pm/
 [rit]: https://molt.hexdocs.pm/invalid-toml.html
 [ops]: https://molt.hexdocs.pm/operations.html
+[m-set]: https://molt.hexdocs.pm/operations.html#set
+[m-update]: https://molt.hexdocs.pm/operations.html#update
+[m-place]: https://molt.hexdocs.pm/operations.html#place
+[m-ensure_exists]: https://molt.hexdocs.pm/operations.html#ensure-exists
+[m-remove]: https://molt.hexdocs.pm/operations.html#remove
+[m-rename]: https://molt.hexdocs.pm/operations.html#rename
+[m-move]: https://molt.hexdocs.pm/operations.html#move
+[m-move_keys]: https://molt.hexdocs.pm/operations.html#move-keys
+[m-transfer]: https://molt.hexdocs.pm/operations.html#transfer
+[m-merge_values]: https://molt.hexdocs.pm/operations.html#merge-values
+[m-append]: https://molt.hexdocs.pm/operations.html#append
+[m-concat]: https://molt.hexdocs.pm/operations.html#concat
+[m-insert]: https://molt.hexdocs.pm/operations.html#insert
+[m-insert_key]: https://molt.hexdocs.pm/operations.html#insert-key
+[m-representation]: https://molt.hexdocs.pm/operations.html#representation
+[m-set_comments]: https://molt.hexdocs.pm/operations.html#set-comments
+[m-move_comments]: https://molt.hexdocs.pm/operations.html#move-comments

@@ -1,8 +1,10 @@
 # `molt`: TOML Transformed
 
-[![Hex.pm][shield-hex]][hexpm] [![Hex Docs][shield-docs]][docs]
-[![Apache 2.0][shield-licence]][licence] ![Erlang Compatible][shield-erl]
-![JavaScript Compatible][shield-js]
+[![Hex.pm](https://img.shields.io/hexpm/v/molt?style=for-the-badge "Hex Version")](https://hex.pm/packages/molt)
+[![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg?style=for-the-badge "Hex Docs")](https://molt.hexdocs.pm/)
+[![Apache 2.0](https://img.shields.io/hexpm/l/molt?style=for-the-badge&label=licence "Licence")](https://github.com/halostatue/molt/blob/main/LICENCE.md)
+![Erlang Compatible](https://img.shields.io/badge/target-erlang-f3e155?style=for-the-badge "Erlang Compatible")
+![JavaScript Compatible](https://img.shields.io/badge/target-javascript-f3e155?style=for-the-badge "JavaScript Compatible")
 
 - code :: <https://github.com/halostatue/molt>
 - issues :: <https://github.com/halostatue/molt/issues>
@@ -96,8 +98,8 @@ pub fn main() {
 
 ## Invalid TOML Recovery
 
-When `molt.parse` encounters invalid values, it still returns a usable tree. The
-CST layer lets you surgically fix the broken node:
+When `molt.parse` encounters invalid values, it still returns a usable tree.
+The CST layer lets you surgically fix the broken node:
 
 ```gleam
 import gleam/result
@@ -135,14 +137,7 @@ guide.
 `molt` follows [Semantic Versioning 2.0][semver].
 
 [docs]: https://molt.hexdocs.pm/
-[hexpm]: https://hex.pm/packages/molt
-[licence]: https://github.com/halostatue/molt/blob/main/LICENCE.md
 [operations]: https://molt.hexdocs.pm/operations.html
 [repair]: https://molt.hexdocs.pm/invalid-toml.html
 [semver]: https://semver.org/
-[shield-docs]: https://img.shields.io/badge/hex-docs-lightgreen.svg?style=for-the-badge "Hex Docs"
-[shield-erl]: https://img.shields.io/badge/target-erlang-f3e155?style=for-the-badge "Erlang Compatible"
-[shield-hex]: https://img.shields.io/hexpm/v/molt?style=for-the-badge "Hex Version"
-[shield-js]: https://img.shields.io/badge/target-javascript-f3e155?style=for-the-badge "JavaScript Compatible"
-[shield-licence]: https://img.shields.io/hexpm/l/molt?style=for-the-badge&label=licence "Licence"
 [usage]: https://molt.hexdocs.pm/usage.html

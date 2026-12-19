@@ -5,6 +5,7 @@
 //// duplicate keys/tables, structural syntax errors, invalid values, and
 //// unparsable content.
 
+import gleam/bit_array
 import gleam/bool
 import gleam/dict.{type Dict}
 import gleam/int
@@ -352,7 +353,7 @@ fn advance_text(
     _ -> text
   }
 
-  let len = string.byte_size(text)
+  let len = bit_array.from_string(text) |> bit_array.byte_size
   let #(new_line, new_col) = count_newlines(text:, line:, col:)
 
   State(..state, pos: Pos(line: new_line, col: new_col, offset: offset + len))

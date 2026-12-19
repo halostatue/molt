@@ -16,6 +16,7 @@
 ////
 //// [splitter]: https://splitter.hexdocs.pm/
 
+import gleam/bit_array
 import gleam/bool
 import gleam/list
 import gleam/option.{None, Some}
@@ -76,7 +77,11 @@ fn do_scan_control(
   offset offset: Int,
 ) -> Result(Nil, MoltError) {
   let #(prefix, delim, input) = splitter.split(controls, input)
-  let here = offset + string.byte_size(prefix)
+
+  use <- bool.guard(delim == "", return: Ok(Nil))
+
+  let here = offset + { bit_array.from_string(prefix) |> bit_array.byte_size }
+
   case delim {
     "" -> Ok(Nil)
     "\u{FEFF}" -> Error(ParseError("BOM not at start of file", here))

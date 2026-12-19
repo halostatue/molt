@@ -1,0 +1,155 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publish to hex.pm
+
+    runs-on: ubuntu-latest
+
+    environment: release
+
+    permissions:
+      contents: read
+      id-token: write # Required for workload identities
+
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            *.actions.githubusercontent.com:443
+            builds.hex.pm:443
+            github.com:443
+            hex.pm:443
+            release-assets.githubusercontent.com:443
+            repo.hex.pm:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          otp-version: '29'
+          gleam-version: '1.19'
+          rebar3-version: '3'
+
+      - name: Build package and documentation tarballs
+        env:
+          PACKAGE: capuchin_crypt
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          version="${TAG#v}"
+          declared="$(sed -nE 's/^version *= *"([^"]+)".*/\1/p' gleam.toml | head -n 1)"
+          if [ "$declared" != "$version" ]; then
+            echo "::error::Tag $TAG names $version, but gleam.toml declares $declared"
+            exit 1
+          fi
+
+          gleam export hex-tarball
+          gleam docs build
+
+          package_tarball="build/$PACKAGE-$version.tar"
+          docs_tarball="build/$PACKAGE-$version-docs.tar.gz"
+
+          # Hex serves the docs tarball contents as-is; index.html must be at
+          # the root of the archive.
+          (cd "build/dev/docs/$PACKAGE" && tar -czf "$GITHUB_WORKSPACE/$docs_tarball" -- *)
+
+          {
+            echo "VERSION=$version"
+            echo "PACKAGE_TARBALL=$package_tarball"
+            echo "DOCS_TARBALL=$docs_tarball"
+          } >> "$GITHUB_ENV"
+
+      # Gleam does not support Hex workload identities yet, so this exchanges
+      # the token by hand and publishes through the Hex API directly.
+      # See https://hex.pm/docs/workload-identity and
+      # https://hexpm.github.io/hexpm/openapi.json
+      - name: Publish with a workload identity token
+        env:
+          HEX_API_URL: https://hex.pm/api
+          AUDIENCE: hexpm
+          PACKAGE: capuchin_crypt
+        run: |
+          set -euo pipefail
+
+          # The audience comes from this job, never from the server.
+          server_audience="$(curl -fsS "$HEX_API_URL/oidc/audience" | jq -r .audience)"
+          if [ "$server_audience" != "$AUDIENCE" ]; then
+            echo "::error::Server expects audience $server_audience, not $AUDIENCE"
+            exit 1
+          fi
+
+          oidc_token="$(curl -fsS \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AUDIENCE}" \
+            | jq -r .value)"
+          echo "::add-mask::$oidc_token"
+
+          response="$(curl -sS -X POST "$HEX_API_URL/oauth/token" \
+            -H 'content-type: application/x-www-form-urlencoded' \
+            --data-urlencode 'grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer' \
+            --data-urlencode "assertion=$oidc_token" \
+            --data-urlencode "scope=package:hexpm/$PACKAGE")"
+
+          access_token="$(printf '%s' "$response" | jq -r '.access_token // empty')"
+          if [ -z "$access_token" ]; then
+            echo "::error::Token exchange failed: $(printf '%s' "$response" | jq -c '{error, error_description}')"
+            exit 1
+          fi
+          echo "::add-mask::$access_token"
+
+          revoke() {
+            curl -sS -X POST "$HEX_API_URL/oauth/revoke" \
+              --data-urlencode "token=$access_token" >/dev/null || true
+          }
+          trap revoke EXIT
+
+          # upload PATH URL: POSTs a tarball and fails on anything but 2xx.
+          upload() {
+            local body status
+            body="$(mktemp)"
+            status="$(curl -sS -o "$body" -w '%{http_code}' -X POST "$2" \
+              -H "Authorization: Bearer $access_token" \
+              -H 'content-type: application/octet-stream' \
+              -H 'accept: application/json' \
+              --data-binary "@$1")"
+            case "$status" in
+              2??)
+                cat "$body"
+                ;;
+              *)
+                # stderr, because callers capture stdout
+                echo "::error::$2 answered $status: $(cat "$body")" >&2
+                return 1
+                ;;
+            esac
+          }
+
+          # replace=false refuses to overwrite an existing release.
+          release="$(upload "$PACKAGE_TARBALL" "$HEX_API_URL/publish?replace=false")"
+          echo "Release: $release"
+
+          upload "$DOCS_TARBALL" "$HEX_API_URL/packages/$PACKAGE/releases/$VERSION/docs" >/dev/null
+
+          if curl -fsS -o /dev/null "$HEX_API_URL/packages/$PACKAGE/releases/$VERSION"; then
+            echo "$PACKAGE $VERSION is public: https://hex.pm/packages/$PACKAGE/$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$PACKAGE $VERSION is staged. Approve it at https://hex.pm/dashboard." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::$PACKAGE $VERSION waits for approval on hex.pm"
+          fi

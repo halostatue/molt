@@ -336,7 +336,8 @@ fn get_keys(path: String) -> Result(List(String), error.MoltError) {
   |> result.map(list.sort(_, string.compare))
 }
 
-const gnarly_doc = "[a.b.c.d.e]
+const gnarly_doc =
+  "[a.b.c.d.e]
 x = 1
 
 [a.b.c.d.f]
@@ -358,7 +359,8 @@ w = 6
 v = 7
 "
 
-const per_entry_sub_aot_doc = "[[a.b]]
+const per_entry_sub_aot_doc =
+  "[[a.b]]
 c = 'A'
 
 [[a.b.d]]
